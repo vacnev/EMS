@@ -3,6 +3,7 @@ import os
 from scenarios import *
 from stable_baselines3 import PPO
 from utils import *
+import pandas as pd
 
 from commonpower.control.configs.algorithms import *
 from commonpower.control.wrappers import *
@@ -99,6 +100,10 @@ def run_deployment(
             num_interventions = sum([controller_history[i][1] for i in range(len(controller_history))])
 
         cum_cost_df.iloc[i, 1] = num_interventions
+
+        # save history to pandas dataframe, choose appropriate folder
+        history_df = history.to_df()
+        history_df.to_csv(results_dir + "/history.csv", index=False)
 
         cum_cost_df.to_csv(results_dir + "/seed_results.csv")
 

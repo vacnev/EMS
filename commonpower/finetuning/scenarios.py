@@ -4,6 +4,7 @@ from pathlib import Path
 from utils import Approach, CEnum, Penalty, Stage
 
 from commonpower.control.controllers import *
+from commonpower.control.controllers import RLControllerFSRL
 from commonpower.control.runners import DeploymentRunner
 from commonpower.control.safety_layer.penalties import *
 from commonpower.control.safety_layer.safety_layers import *
@@ -93,7 +94,7 @@ def create_scenario(
     if approach is Approach.OptimalController:
         controller = OptimalController(name="agent1")
     else:
-        controller = RLControllerSB3(
+        controller = RLControllerFSRL(# here another switch needed for sb3 controller, maybe introduce new Approach(?)
             name="agent1",
             safety_layer=safeguard,
             obs_handler=ObservationHandler(num_forecasts=forecast_length),

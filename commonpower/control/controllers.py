@@ -16,6 +16,8 @@ from pyomo.core import ConcreteModel, Objective, quicksum
 from pyomo.opt import TerminationCondition
 from pyomo.opt.solver import OptSolver
 from stable_baselines3.common.base_class import BasePolicy
+from fsrl.policy import BasePolicy as FsrlBasePolicy
+from tianshou.data import Batch
 from stable_baselines3.common.utils import set_random_seed
 
 from commonpower.control.observation_handling import ObservationHandler
@@ -754,6 +756,81 @@ class RLControllerSB3(RLBaseController):
         """
         # actual forward pass of the current policy
         action, _ = self.policy.predict(obs, deterministic=deterministic)
+        return action
+    
+
+class RLControllerFSRL(RLBaseController):
+    """
+    
+    """
+
+    def save(self, policy: FsrlBasePolicy, save_path: str = "./saved_models/test_model"):
+        """
+        Save neural network policy parameters and structure.
+
+        Args:
+            policy (FSRLBasePolicy): 
+            save_path (str): where to save the policy parameters
+
+        Returns:
+            None
+
+        """
+        # has to be implemented by subclasses
+        self.policy = policy
+        th.save(policy.state_dict,save_path)
+
+    def load(self, env, config: dict, policy_kwargs: dict = None): # right now not necessary, later when using a pre-tuned policy
+        """
+        Loading a pre-trained policy from a directory.
+
+        Args:
+            env (ControlEnv): The gym environment constructed from the power system the RL algorithm interacts with. \
+            Required to construct the neural network policy because it determines the number of inputs (observations) \
+            and outputs (actions) of the network.
+            config (dict): Configuration for the StableBaselines policy class (also constructs training buffers etc., \
+            which is why this also contains algorithm parameters).
+            policy_kwargs (dict): Configuration of the actual neural networks of the policy (e.g., number of neurons \
+            in the hidden layers of the actor and critic network of an ActorCriticPolicy). Depends on policy type. \
+            Consult the StableBaselines documentation (https://stable-baselines3.readthedocs.io/en/master/) for more \
+            information.
+
+        Returns:
+            None
+
+        """
+        # check that a path from which to load the policy has been instantiated
+        if not self.load_path:
+            raise ValueError(
+                "No load path for pre-trained policy! Needs to be handed over in constructor (pretrained_policy_path)"
+            )
+        # has to be implemented by subclasses
+        TrainAlg = config.algorithm
+        self.policy = TrainAlg(
+            env=env, seed=config.seed, **config.algorithm_config.model_dump()  # pydantic Model to dictionary
+        )
+        self.policy = self.policy.load(self.load_path)
+        # ugly hack to overwrite the seed in in self.policy.load (which will be done with the seed used during training)
+        set_random_seed(seed=config.seed)
+
+    def predict_action(self, obs: np.ndarray, deterministic: bool = True) -> np.ndarray:
+        """
+        Compute the control action based on a given observation by propagating this observation through the policy
+        network.
+
+        Args:
+            obs (np.ndarray): observation at current time step (has to be numpy array, not dictionary, since a \
+            dictionary cannot be processed by the neural network.)
+            deterministic (bool): Whether to use a deterministic action selection algorithm
+
+        Returns:
+            np.ndarray: control action
+        """
+        # actual forward pass of the current policy
+        batch = Batch(obs=obs[None])
+        result = self.policy.forward(batch)
+        action = result.act
+        action = self.policy.map_action(action, batch)
         return action
 
 

@@ -19,6 +19,9 @@ from pyomo.opt.solver import OptSolver
 from stable_baselines3 import PPO, SAC
 from stable_baselines3.common.base_class import BasePolicy
 from stable_baselines3.common.utils import safe_mean
+from fsrl.agent import PPOLagAgent
+from fsrl.policy import PPOLagrangian
+from fsrl.utils import TensorboardLogger
 from tqdm import tqdm
 
 import wandb
