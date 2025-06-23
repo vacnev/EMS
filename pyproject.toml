@@ -39,6 +39,7 @@ dependencies = [
   "numpy <= 1.26",
   "jsonpickle",
   "pymongo",
+  "fsrl @ git+https://github.com/liuzuxin/fsrl.git@main",
 ]
 
 [project.optional-dependencies]
