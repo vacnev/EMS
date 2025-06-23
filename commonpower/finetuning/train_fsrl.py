@@ -2,16 +2,14 @@ import os
 import types
 from dataclasses import asdict
 
-import bullet_safety_gym
+import bullet_safety_gym  # noqa: F401
 
 try:
-    import safety_gymnasium
+    import safety_gymnasium  # noqa: F401
 except ImportError:
     print("safety_gymnasium is not found.")
-import gymnasium as gym
+import gymnasium as gym  # noqa: F401
 import pyrallis
-from tianshou.env import BaseVectorEnv, ShmemVectorEnv, SubprocVectorEnv
-
 from fsrl.agent import PPOLagAgent
 from fsrl.config.ppol_cfg import (
     Bullet1MCfg,
@@ -23,11 +21,12 @@ from fsrl.config.ppol_cfg import (
     MujocoBaseCfg,
     TrainCfg,
 )
-from fsrl.utils import BaseLogger, TensorboardLogger, WandbLogger
+from fsrl.utils import BaseLogger, TensorboardLogger, WandbLogger  # noqa: F401
 from fsrl.utils.exp_util import auto_name
-
 from scenarios import *
-#from commonpower.control.logging_utils.loggers import *
+from tianshou.env import BaseVectorEnv, ShmemVectorEnv, SubprocVectorEnv  # noqa: F401
+
+# from commonpower.control.logging_utils.loggers import *
 from commonpower.control.wrappers import *
 
 TASK_TO_CFG = {
@@ -67,15 +66,16 @@ TASK_TO_CFG = {
 
 
 @pyrallis.wrap()
-def train(args: TrainCfg,
-          save_path: str,
-          forecast_horizon: timedelta,
-          episode_length: int,
-          train_sys: System,
-          seed: int = 1,
-          n_eps: int = 900,
-          fixed_start: str = None,
-          ):
+def train(
+    args: TrainCfg,
+    save_path: str,
+    forecast_horizon: timedelta,
+    episode_length: int,
+    train_sys: System,
+    seed: int = 1,
+    n_eps: int = 900,
+    fixed_start: str = None,
+):
 
     # update config
     cfg, old_cfg = asdict(args), asdict(TrainCfg())
@@ -96,18 +96,18 @@ def train(args: TrainCfg,
     # logger = TensorboardLogger(args.logdir, log_txt=True, name=args.name)
     logger.save_config(cfg, verbose=args.verbose)
 
-    #set up environment
-    #demo_env = gym.make(args.task)
+    # set up environment
+    # demo_env = gym.make(args.task)
 
-    wrappers = WrapperStack().add(SingleAgentWrapper)
+    wrappers = WrapperStack().add(SingleAgentWrapper).add(NoShapingWrapper)
 
     env = train_sys.create_env_func(
-                episode_length=episode_length,
-                wrapper=wrappers.get_stack(),
-                fixed_start=fixed_start,
-                #normalize_actions=self.normalize_actions,
-            )
-    
+        episode_length=episode_length,
+        wrapper=wrappers.get_stack(),
+        fixed_start=fixed_start,
+        # normalize_actions=self.normalize_actions,
+    )
+
     agent = PPOLagAgent(
         env=env,
         logger=logger,
@@ -139,15 +139,15 @@ def train(args: TrainCfg,
         action_bound_method=args.action_bound_method,
     )
 
-    training_num = min(args.training_num, args.episode_per_collect)
-    worker = eval(args.worker)
-    train_envs = worker([lambda: gym.make(args.task) for _ in range(training_num)])
-    test_envs = worker([lambda: gym.make(args.task) for _ in range(args.testing_num)])
+    # training_num = min(args.training_num, args.episode_per_collect)
+    # worker = eval(args.worker)
+    # train_envs = worker([lambda: gym.make(args.task) for _ in range(training_num)])
+    # test_envs = worker([lambda: gym.make(args.task) for _ in range(args.testing_num)])
 
     # start training
     agent.learn(
         train_envs=env,
-        #test_envs=test_envs,
+        # test_envs=test_envs,
         epoch=args.epoch,
         episode_per_collect=args.episode_per_collect,
         step_per_epoch=args.step_per_epoch,
@@ -165,10 +165,10 @@ def train(args: TrainCfg,
     if __name__ == "__main__":
         # Let's watch its performance!
         from fsrl.data import FastCollector
-        #env = gym.make(args.task)
+
+        # env = gym.make(args.task)
         agent.policy.eval()
-        
-        
+
         collector = FastCollector(agent.policy, env)
         result = collector.collect(n_episode=10, render=args.render)
         rews, lens, cost = result["rew"], result["len"], result["cost"]
@@ -183,29 +183,26 @@ def train(args: TrainCfg,
 
 if __name__ == "__main__":
 
-    save_path = f'safeRL'
+    save_path = 'safeRL'
     stage = Stage.Train
     forecast_length = 6
     forecaster = PersistenceForecaster(
-            frequency=timedelta(hours=1), horizon=timedelta(hours=forecast_length), look_back=timedelta(hours=24)
-        )
-    #these should be adapted to safeRl
+        frequency=timedelta(hours=1), horizon=timedelta(hours=forecast_length), look_back=timedelta(hours=24)
+    )
+    # these should be adapted to safeRl
     approach = Approach.WithProjectionSafeguard
     penalty = Penalty.DDPenalty
     n_eps = 100
     scenario_constructor = Scenario.ConstantPricesScenario
     scenario, deployment_runner = create_scenario(
-            stage=stage,
-            approach=approach,
-            penalty=penalty,
-            scenario_constructor=scenario_constructor.value,
-            forecast_length=forecast_length,
-            forecaster=forecaster,
-        )
+        stage=stage,
+        approach=approach,
+        penalty=penalty,
+        scenario_constructor=scenario_constructor.value,
+        forecast_length=forecast_length,
+        forecaster=forecaster,
+    )
     horizon = getattr(deployment_runner, "horizon")
     episode_length = 24 * 31  # one month
 
-    train(save_path=save_path,
-          forecast_horizon=horizon,
-          episode_length=episode_length,
-          train_sys=scenario)
+    train(save_path=save_path, forecast_horizon=horizon, episode_length=episode_length, train_sys=scenario)
