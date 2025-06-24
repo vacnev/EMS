@@ -42,7 +42,10 @@ def run_experiment(
 
     # logger = TensorboardLogger(log_dir=tb_log_dir)
     logger = WandBLogger(
-        log_dir=tb_log_dir, entity_name="srl4ps", project_name="commonpower_experiments", run_name=f"{save_path}_{seed}"
+        log_dir=tb_log_dir,
+        entity_name="srl4ps",
+        project_name="commonpower_experiments",
+        run_name=f"{save_path}_{seed}",
     )
 
     # Set up model directory
