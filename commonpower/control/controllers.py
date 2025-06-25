@@ -765,8 +765,7 @@ class RLControllerFSRL(RLBaseController):
     (https://github.com/liuzuxin/fast-safe-rl).
     """
 
-    # TODO: add timestamp or somehow name the model uniquely?
-    def save(self, policy: FsrlBasePolicy, save_path: str = "./saved_models"):
+    def save(self, policy: FsrlBasePolicy, save_path: str = "./models/test_model"):
         """
         Save neural network policy parameters and structure.
 
@@ -780,7 +779,7 @@ class RLControllerFSRL(RLBaseController):
         """
         # has to be implemented by subclasses
         self.policy = policy
-        th.save(policy.state_dict(), save_path + '/model.pth')
+        th.save(policy.state_dict(), save_path + '.pth')
 
     def load(
         self, env, config: dict, policy_kwargs: dict = None
@@ -803,7 +802,7 @@ class RLControllerFSRL(RLBaseController):
         self.policy = AgentClass(
             env=env, seed=config.seed, **config.algorithm_config.model_dump()
         ).policy  # Extract the policy from the agent
-        self.policy.load_state_dict(th.load(self.load_path + '/model.pth'))
+        self.policy.load_state_dict(th.load(self.load_path + '.pth'))
 
         # set policy to evaluation mode
         self.policy.eval()

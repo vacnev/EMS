@@ -685,7 +685,7 @@ class DeploymentRunner(BaseRunner):
         for rl_ctrl in self.rl_controllers.values():
             rl_ctrl.set_mode("deploy")
             # load RL policies
-            # self.alg_config.seed = self.seed  # need to hand over the seed to re-load the policy
+            self.alg_config.seed = self.seed  # need to hand over the seed to re-load the policy
             if not rl_ctrl.policy:
                 rl_ctrl.load(env=self.env, config=self.alg_config)
 
