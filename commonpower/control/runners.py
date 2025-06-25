@@ -586,8 +586,8 @@ class DeploymentRunner(BaseRunner):
             global_controller (OptimalController): instance of controller taking over control of all nodes
                 that have not yet been assigned a controller. Mostly used to balance the system using
                 a market node or a generator. Defaults to OptimalController("global").
-            alg_config (Union[SB3MetaConfig, MAPPOBaseConfig]): configuration for the RL algorithm and policy to be
-                trained
+            alg_config (Union[SB3MetaConfig, MAPPOBaseConfig, FSRLMetaConfig]):
+                configuration for the RL algorithm and policy to be trained
             wrapper (gym.Wrapper): wrapper for the environment that handles the RL agents during training
                 (used for example for single-agent RL control).
             horizon (timedelta): amount of time that the controller looks into the future
@@ -685,7 +685,7 @@ class DeploymentRunner(BaseRunner):
         for rl_ctrl in self.rl_controllers.values():
             rl_ctrl.set_mode("deploy")
             # load RL policies
-            self.alg_config.seed = self.seed  # need to hand over the seed to re-load the policy
+            # self.alg_config.seed = self.seed  # need to hand over the seed to re-load the policy
             if not rl_ctrl.policy:
                 rl_ctrl.load(env=self.env, config=self.alg_config)
 
