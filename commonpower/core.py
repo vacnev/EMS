@@ -491,7 +491,8 @@ class System(ControllableModelEntity):
             dict: dictionary of rewards of all controllers {controller_id: controller_observation} AFTER applying
             the actions to the system. The rewards depend on the current state of the system and the action applied
             in this state, as well as on whether the action had to be corrected due to safety constraints.
-            dict: additional information
+            dict: additional information of all controllers {controller_id: controller_info} AFTER applying
+            the actions to the system
 
         """
         # write actions into model instance
@@ -539,6 +540,9 @@ class System(ControllableModelEntity):
         # add verification costs
         costs = {agent: cost + penalties[agent] for agent, cost in costs.items()}
 
+        # record penalties into the info dictionary for each agent
+        infos = {agent: {'cost': penalties[agent]} for agent, _ in costs.items()}
+
         if history:
             history.log(inst, self.t)
 
@@ -553,8 +557,7 @@ class System(ControllableModelEntity):
         # get observations
         obs, _ = self.observe()
 
-        info = {}
-        return obs, costs, info
+        return obs, costs, infos
 
     def observe(self) -> dict:
         """
