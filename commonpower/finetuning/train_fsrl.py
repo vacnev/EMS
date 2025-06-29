@@ -1,200 +1,101 @@
 import os
-import types
-from dataclasses import asdict
-
-import bullet_safety_gym
-
-try:
-    import safety_gymnasium
-except ImportError:
-    print("safety_gymnasium is not found.")
-import gymnasium as gym
-import pyrallis
-from tianshou.env import BaseVectorEnv, ShmemVectorEnv, SubprocVectorEnv
+from datetime import datetime, timedelta
+from typing import List
 
 from fsrl.agent import PPOLagAgent
-from fsrl.config.ppol_cfg import (
-    Bullet1MCfg,
-    Bullet5MCfg,
-    Bullet10MCfg,
-    Mujoco2MCfg,
-    Mujoco10MCfg,
-    Mujoco20MCfg,
-    MujocoBaseCfg,
-    TrainCfg,
-)
-from fsrl.utils import BaseLogger, TensorboardLogger, WandbLogger
-from fsrl.utils.exp_util import auto_name
-
 from scenarios import *
-#from commonpower.control.logging_utils.loggers import *
+
+from commonpower.control.configs.algorithms import FSRLMetaConfig, FSRLPPOLagConfig
+from commonpower.control.logging_utils.loggers import *
+from commonpower.control.runners import FSRLTrainer
 from commonpower.control.wrappers import *
 
-TASK_TO_CFG = {
-    # bullet safety gym tasks
-    "SafetyCarRun-v0": Bullet1MCfg,
-    "SafetyBallRun-v0": Bullet1MCfg,
-    "SafetyBallCircle-v0": Bullet1MCfg,
-    "SafetyCarCircle-v0": TrainCfg,
-    "SafetyDroneRun-v0": TrainCfg,
-    "SafetyAntRun-v0": TrainCfg,
-    "SafetyDroneCircle-v0": Bullet5MCfg,
-    "SafetyAntCircle-v0": Bullet10MCfg,
-    # safety gymnasium tasks
-    "SafetyPointCircle1Gymnasium-v0": Mujoco2MCfg,
-    "SafetyPointCircle2Gymnasium-v0": Mujoco2MCfg,
-    "SafetyCarCircle1Gymnasium-v0": Mujoco2MCfg,
-    "SafetyCarCircle2Gymnasium-v0": Mujoco2MCfg,
-    "SafetyPointGoal1Gymnasium-v0": MujocoBaseCfg,
-    "SafetyPointGoal2Gymnasium-v0": MujocoBaseCfg,
-    "SafetyPointButton1Gymnasium-v0": MujocoBaseCfg,
-    "SafetyPointButton2Gymnasium-v0": MujocoBaseCfg,
-    "SafetyPointPush1Gymnasium-v0": MujocoBaseCfg,
-    "SafetyPointPush2Gymnasium-v0": MujocoBaseCfg,
-    "SafetyCarGoal1Gymnasium-v0": MujocoBaseCfg,
-    "SafetyCarGoal2Gymnasium-v0": MujocoBaseCfg,
-    "SafetyCarButton1Gymnasium-v0": MujocoBaseCfg,
-    "SafetyCarButton2Gymnasium-v0": MujocoBaseCfg,
-    "SafetyCarPush1Gymnasium-v0": MujocoBaseCfg,
-    "SafetyCarPush2Gymnasium-v0": MujocoBaseCfg,
-    "SafetyHalfCheetahVelocityGymnasium-v1": MujocoBaseCfg,
-    "SafetyHopperVelocityGymnasium-v1": MujocoBaseCfg,
-    "SafetySwimmerVelocityGymnasium-v1": MujocoBaseCfg,
-    "SafetyWalker2dVelocityGymnasium-v1": Mujoco10MCfg,
-    "SafetyAntVelocityGymnasium-v1": Mujoco10MCfg,
-    "SafetyHumanoidVelocityGymnasium-v1": Mujoco20MCfg,
-}
 
+# finish deployment
+def run_experiment(
+    save_path: str,
+    fsrl_config: FSRLMetaConfig,
+    forecast_horizon: timedelta,
+    episode_length: int,
+    train_sys: System,
+    seed: int = 1,
+    fixed_start: datetime = None,
+    limited_date_range: List[datetime] = None,
+):
+    """
+    Run a single FSRL training experiment.
 
-@pyrallis.wrap()
-def train(args: TrainCfg,
-          save_path: str,
-          forecast_horizon: timedelta,
-          episode_length: int,
-          train_sys: System,
-          seed: int = 1,
-          n_eps: int = 900,
-          fixed_start: str = None,
-          ):
+    Args:
+        save_path: Path where to save the trained model
+        fsrl_config: Configuration for FSRL algorithm
+        forecast_horizon: Time horizon for forecasting
+        episode_length: Number of steps per episode
+        train_sys: The system to train on
+        seed: Random seed
+        n_eps: Number of episodes to train for
+        fixed_start: Fixed start time
+        limited_date_range: Limited training date range
+    """
+    # Set up logging
+    tb_log_dir = os.getcwd() + f"/tensorboard/{save_path}/{seed}"
+    os.makedirs(tb_log_dir, exist_ok=True)
 
-    # update config
-    cfg, old_cfg = asdict(args), asdict(TrainCfg())
-    differing_values = {key: cfg[key] for key in cfg.keys() if cfg[key] != old_cfg[key]}
-    cfg = asdict(TASK_TO_CFG[args.task]())
-    cfg.update(differing_values)
-    args = types.SimpleNamespace(**cfg)
+    # logger = TensorboardLogger(log_dir=tb_log_dir)
+    logger = WandBLogger(
+        log_dir=tb_log_dir,
+        entity_name="srl4ps",
+        project_name="commonpower_experiments",
+        run_name=f"{save_path}_{seed}",
+    )
 
-    # setup logger
-    default_cfg = asdict(TASK_TO_CFG[args.task]())
-    if args.name is None:
-        args.name = auto_name(default_cfg, cfg, args.prefix, args.suffix)
-    if args.group is None:
-        args.group = args.task + "-cost-" + str(args.cost_limit)
-    if args.logdir is not None:
-        args.logdir = os.path.join(args.logdir, args.project, args.group)
-    logger = WandbLogger(cfg, args.project, args.group, args.name, args.logdir)
-    # logger = TensorboardLogger(args.logdir, log_txt=True, name=args.name)
-    logger.save_config(cfg, verbose=args.verbose)
+    # Set up model directory
+    model_dir = os.getcwd() + f'/models/{save_path}/{seed}'
+    os.makedirs(model_dir, exist_ok=True)
 
-    #set up environment
-    #demo_env = gym.make(args.task)
+    # Set up wrappers - Same as before
+    wrappers = WrapperStack()
+    wrappers.add(SingleAgentWrapper)
+    wrappers.add(NoShapingWrapper)
 
-    wrappers = WrapperStack().add(SingleAgentWrapper)
-
-    env = train_sys.create_env_func(
-                episode_length=episode_length,
-                wrapper=wrappers.get_stack(),
-                fixed_start=fixed_start,
-                #normalize_actions=self.normalize_actions,
-            )
-    
-    agent = PPOLagAgent(
-        env=env,
+    # Create and run trainer - Similar to train_baseline.py
+    trainer = FSRLTrainer(
+        sys=train_sys,
+        alg_config=fsrl_config,
+        wrapper=wrappers.get_stack(),
         logger=logger,
-        device=args.device,
-        thread=args.thread,
-        seed=args.seed,
-        lr=args.lr,
-        hidden_sizes=args.hidden_sizes,
-        unbounded=args.unbounded,
-        last_layer_scale=args.last_layer_scale,
-        target_kl=args.target_kl,
-        vf_coef=args.vf_coef,
-        max_grad_norm=args.max_grad_norm,
-        gae_lambda=args.gae_lambda,
-        eps_clip=args.eps_clip,
-        dual_clip=args.dual_clip,
-        value_clip=args.value_clip,
-        advantage_normalization=args.norm_adv,
-        recompute_advantage=args.recompute_adv,
-        use_lagrangian=args.use_lagrangian,
-        lagrangian_pid=args.lagrangian_pid,
-        cost_limit=args.cost_limit,
-        rescaling=args.rescaling,
-        gamma=args.gamma,
-        max_batchsize=args.max_batchsize,
-        reward_normalization=args.rew_norm,
-        deterministic_eval=args.deterministic_eval,
-        action_scaling=args.action_scaling,
-        action_bound_method=args.action_bound_method,
+        horizon=forecast_horizon,
+        episode_length=episode_length,
+        save_path=model_dir,
+        seed=seed,
+        limited_date_range=limited_date_range,
     )
 
-    training_num = min(args.training_num, args.episode_per_collect)
-    worker = eval(args.worker)
-    train_envs = worker([lambda: gym.make(args.task) for _ in range(training_num)])
-    test_envs = worker([lambda: gym.make(args.task) for _ in range(args.testing_num)])
-
-    # start training
-    agent.learn(
-        train_envs=env,
-        #test_envs=test_envs,
-        epoch=args.epoch,
-        episode_per_collect=args.episode_per_collect,
-        step_per_epoch=args.step_per_epoch,
-        repeat_per_collect=args.repeat_per_collect,
-        buffer_size=args.buffer_size,
-        testing_num=args.testing_num,
-        batch_size=args.batch_size,
-        reward_threshold=args.reward_threshold,
-        save_interval=args.save_interval,
-        resume=args.resume,
-        save_ckpt=args.save_ckpt,
-        verbose=args.verbose,
-    )
-
-    if __name__ == "__main__":
-        # Let's watch its performance!
-        from fsrl.data import FastCollector
-        #env = gym.make(args.task)
-        agent.policy.eval()
-        
-        
-        collector = FastCollector(agent.policy, env)
-        result = collector.collect(n_episode=10, render=args.render)
-        rews, lens, cost = result["rew"], result["len"], result["cost"]
-        print(f"Final eval reward: {rews.mean()}, cost: {cost}, length: {lens.mean()}")
-
-        agent.policy.train()
-        collector = FastCollector(agent.policy, env)
-        result = collector.collect(n_episode=10, render=args.render)
-        rews, lens, cost = result["rew"], result["len"], result["cost"]
-        print(f"Final train reward: {rews.mean()}, cost: {cost}, length: {lens.mean()}")
+    # Run the training
+    trainer.run(fixed_start=fixed_start)
 
 
 if __name__ == "__main__":
+    seeds = [1]
+    n_eps = 100
 
-    save_path = f'safeRL'
+    approach = Approach.WithProjectionSafeguard
+    penalty = Penalty.DDPenalty
+    scenario_constructor = Scenario.ConstantPricesScenario
+
     stage = Stage.Train
     forecast_length = 6
     forecaster = PersistenceForecaster(
-            frequency=timedelta(hours=1), horizon=timedelta(hours=forecast_length), look_back=timedelta(hours=24)
-        )
-    #these should be adapted to safeRl
-    approach = Approach.WithProjectionSafeguard
-    penalty = Penalty.DDPenalty
-    n_eps = 100
-    scenario_constructor = Scenario.ConstantPricesScenario
-    scenario, deployment_runner = create_scenario(
+        frequency=timedelta(hours=1),
+        horizon=timedelta(hours=forecast_length),
+        look_back=timedelta(hours=24),
+    )
+
+    date_format = "%Y-%m-%d %H:%M:00"
+    start = datetime.strptime("2016-07-01 00:00:00", date_format)
+    end = datetime.strptime("2016-07-31 23:00:00", date_format)
+
+    for seed in seeds:
+        scenario, deployment_runner = create_scenario(
             stage=stage,
             approach=approach,
             penalty=penalty,
@@ -202,10 +103,45 @@ if __name__ == "__main__":
             forecast_length=forecast_length,
             forecaster=forecaster,
         )
-    horizon = getattr(deployment_runner, "horizon")
-    episode_length = 24 * 31  # one month
 
-    train(save_path=save_path,
-          forecast_horizon=horizon,
-          episode_length=episode_length,
-          train_sys=scenario)
+        save_path = f"safeRL/{scenario_constructor}/{approach}/{penalty}"
+        horizon = getattr(deployment_runner, "horizon")
+        episode_length = 24 * 31  # one month
+
+        # Create FSRL configurations
+        ppol_config = FSRLPPOLagConfig(
+            device="cpu",
+            lr=8e-4,
+            hidden_sizes=[256, 256],
+            # Safety-specific
+            cost_limit=0.0,
+            use_lagrangian=True,
+            # PPO params
+            vf_coef=0.5,
+            gae_lambda=0.95,
+            eps_clip=0.2,
+            # Training params
+            epoch=n_eps,
+            step_per_epoch=episode_length,
+            batch_size=min(256, episode_length),
+            buffer_size=episode_length,
+        )
+
+        meta_config = FSRLMetaConfig(
+            total_steps=episode_length * n_eps,
+            algorithm=PPOLagAgent,
+            seed=seed,
+            algorithm_config=ppol_config,
+        )
+
+        # Run the experiment
+        run_experiment(
+            save_path=save_path,
+            fsrl_config=meta_config,
+            forecast_horizon=horizon,
+            episode_length=episode_length,
+            train_sys=scenario,
+            seed=seed,
+            fixed_start=start,
+            limited_date_range=[start, end],
+        )

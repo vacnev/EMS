@@ -226,6 +226,7 @@ class SingleAgentWrapper(gym.Wrapper):
 
         obs, reward, terminated, truncated, info = self.env.step(dummy_action)
         reward = reward[self.ctrl_id]
+        info = info[self.ctrl_id]
         obs = self._unpack_obs(obs)
         if terminated or truncated:
             self.train_history = self.env.get_wrapper_attr("train_history")[self.ctrl_id]
@@ -248,6 +249,49 @@ class SingleAgentWrapper(gym.Wrapper):
         for el_id, el_obs in recursive_items(ctrl_obs):
             new_obs = np.concatenate((new_obs, el_obs))
         return new_obs
+
+
+class NoShapingWrapper(gym.Wrapper):
+    def __init__(self, env):
+        """
+        Wrapper to disable reward shaping after penalty computation in the ControlEnv. Allows training safe RL
+        algorithms that do not require reward shaping but still need the penalty as a separate learning signal.
+
+        Args:
+            env (ControlEnv): power system environment with single-agent API
+
+        Returns:
+             NoShapingWrapper
+
+        """
+        super().__init__(env)
+        self.env = env
+        if len(self.env.get_wrapper_attr("controllers")) > 1:
+            raise ValueError("NoShapingWrapper cannot handle more than 1 agent")
+        self.ctrl_id = list(self.env.get_wrapper_attr("controllers").keys())[0]
+
+    def step(self, action):
+        """
+        Step function with the single-agent API, uses the penalty entry in the info dict to remove the reward shaping.
+
+        Args:
+            action (np.ndarray): action selected by the RL policy
+
+        Returns:
+            Tuple: tuple containing:
+                - single-agent observation (np.ndarray)
+                - single-agent reward without penalty (float)
+                - whether the environment is terminated (bool)
+                - whether environment is truncated. In our case, the same as terminated (bool)
+                - additional information (dict)
+        """
+        obs, reward, terminated, truncated, info = self.env.step(action)
+
+        # Check for cost entry in the info dict
+        if 'cost' in info:
+            reward += info['cost']
+
+        return obs, reward, terminated, truncated, info
 
 
 class RecordTransitionsWrapper(gym.Wrapper):
@@ -425,7 +469,7 @@ class MultiAgentWrapper(gym.Wrapper):
         # get shared obs
         all_obs_ids = []
         all_obs_values = []
-        for ctrl_id in self.controllers.keys():
+        for ctrl_id in self.env.get_wrapper_attr("controllers").keys():
             obs_ids, obs_values = obs_ids_and_values(obs[ctrl_id])
             all_obs_ids.extend(obs_ids)
             all_obs_values.extend(obs_values)

@@ -94,7 +94,7 @@ def create_scenario(
     if approach is Approach.OptimalController:
         controller = OptimalController(name="agent1")
     else:
-        controller = RLControllerFSRL(# here another switch needed for sb3 controller, maybe introduce new Approach(?)
+        controller = RLControllerFSRL(  # here another switch needed for sb3 controller, maybe introduce new Approach(?)
             name="agent1",
             safety_layer=safeguard,
             obs_handler=ObservationHandler(num_forecasts=forecast_length),

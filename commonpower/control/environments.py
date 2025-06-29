@@ -101,7 +101,7 @@ class ControlEnv(gym.Env):
                 same time, as we have a centralized time management. Always false for continuous control
                 - same as above but the gymnasium API makes a difference between terminated and truncated, which can \
                 be useful for other environments but is not needed in our case
-                - additional information (dict)
+                - additional information (dict), here as a dictionary of agent IDs and per-agent information
 
         """
         if action is not None:
@@ -117,7 +117,7 @@ class ControlEnv(gym.Env):
 
         self.current_action = action
 
-        obs, costs, info = self.sys.step(rl_action_callback=self.rl_action_callback, history=self.system_history)
+        obs, costs, infos = self.sys.step(rl_action_callback=self.rl_action_callback, history=self.system_history)
 
         self.completed_steps += 1
         terminated, truncated = self._is_done()
@@ -150,7 +150,7 @@ class ControlEnv(gym.Env):
                 )
 
         print(self.current_action)
-        return obs, rewards, terminated, truncated, info
+        return obs, rewards, terminated, truncated, infos
 
     def reset(
         self,
