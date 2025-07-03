@@ -546,21 +546,21 @@ class FSRLTrainer(BaseTrainer):
 
         # Create vectorized test environment
         testing_num = 1
-        self.test_envs = DummyVectorEnv([make_env for _ in range(testing_num)])
+        self.test_envs = DummyVectorEnv([make_env for _ in range(testing_num)])# pass this vectorised environments directly into the agent.learn function
         self.test_envs.seed(self.seed)
 
         if not self.agent:
             AgentClass = self.alg_config.algorithm
             self.agent = AgentClass(
-                env=self.train_envs,  # Use vectorized env
+                env=make_env(),#self.train_envs,  # Use vectorized env,
                 logger=self.logger,
                 seed=self.alg_config.seed,
-                **self.alg_config.algorithm_config.model_dump(),
+                #**config,#**self.alg_config.algorithm_config.model_dump(), #unexpected parameters
             )
 
     def finish_run(self):
         super().finish_run()
-        self.logger.finish_logging()
+        #self.logger.finish_logging() #fsrl logger does not have finish_logging func 
 
 
 class DeploymentRunner(BaseRunner):
