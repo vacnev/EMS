@@ -3,6 +3,7 @@ from datetime import datetime, timedelta
 from typing import List
 
 from fsrl.agent import PPOLagAgent
+from fsrl.utils.logger import WandbLogger
 from scenarios import *
 
 from commonpower.control.configs.algorithms import FSRLMetaConfig, FSRLPPOLagConfig
@@ -40,12 +41,12 @@ def run_experiment(
     tb_log_dir = os.getcwd() + f"/tensorboard/{save_path}/{seed}"
     os.makedirs(tb_log_dir, exist_ok=True)
 
-    # logger = TensorboardLogger(log_dir=tb_log_dir)
-    logger = WandBLogger(
+    #logger = TensorboardLogger(log_dir=tb_log_dir)
+    logger = WandbLogger(
         log_dir=tb_log_dir,
-        entity_name="srl4ps",
-        project_name="commonpower_experiments",
-        run_name=f"{save_path}_{seed}",
+        group="clemente-arceri-technical-university-of-munich",
+        project="fast-safe-rl",
+        name=f"{save_path}_{seed}",
     )
 
     # Set up model directory
@@ -76,7 +77,7 @@ def run_experiment(
 
 if __name__ == "__main__":
     seeds = [1]
-    n_eps = 100
+    n_eps = 50
 
     approach = Approach.WithProjectionSafeguard
     penalty = Penalty.DDPenalty
@@ -106,7 +107,7 @@ if __name__ == "__main__":
 
         save_path = f"safeRL/{scenario_constructor}/{approach}/{penalty}"
         horizon = getattr(deployment_runner, "horizon")
-        episode_length = 24 * 31  # one month
+        episode_length = 150#24 * 31  # one month
 
         # Create FSRL configurations
         ppol_config = FSRLPPOLagConfig(
