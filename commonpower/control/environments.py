@@ -149,7 +149,6 @@ class ControlEnv(gym.Env):
                     }
                 )
 
-        print(self.current_action)
         return obs, rewards, terminated, truncated, infos
 
     def reset(
