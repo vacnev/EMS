@@ -78,8 +78,8 @@ def run_experiment(
 
 
 if __name__ == "__main__":
-    seeds = [1]
-    n_epochs = 300
+    seeds = [1, 2, 3]
+    n_epochs = 100
 
     approach = Approach.WithProjectionSafeguard
     penalty = Penalty.DDPenalty
@@ -134,8 +134,8 @@ if __name__ == "__main__":
             algorithm_config=ppol_config,
             # Training params
             epoch=n_epochs,
-            step_per_epoch=episode_length,
-            episode_per_collect=1,
+            step_per_epoch=episode_length * training_num * 5,
+            episode_per_collect=training_num,
             repeat_per_collect=8,
             batch_size=min(512, episode_length),
             buffer_size=episode_length * training_num,

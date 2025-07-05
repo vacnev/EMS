@@ -561,7 +561,7 @@ class FSRLTrainer(BaseTrainer):
 
     def finish_run(self):
         super().finish_run()
-        # self.logger.finish_logging() #fsrl logger does not have finish_logging func
+        self.logger.wandb_run.finish()
 
 
 class DeploymentRunner(BaseRunner):
