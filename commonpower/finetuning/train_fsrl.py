@@ -41,11 +41,13 @@ def run_experiment(
     tb_log_dir = os.getcwd() + f"/tensorboard/{save_path}/{seed}"
     os.makedirs(tb_log_dir, exist_ok=True)
 
-    #logger = TensorboardLogger(log_dir=tb_log_dir)
+    # logger = TensorboardLogger(log_dir=tb_log_dir)
     logger = WandbLogger(
         log_dir=tb_log_dir,
-        group="clemente-arceri-technical-university-of-munich",
-        project="fast-safe-rl",
+        # group="clemente-arceri-technical-university-of-munich",
+        # project="fast-safe-rl",
+        # group="514059-masarykova-univerzita",
+        # project="commonpower_experiments",
         name=f"{save_path}_{seed}",
     )
 
@@ -76,8 +78,8 @@ def run_experiment(
 
 
 if __name__ == "__main__":
-    seeds = [1]
-    n_eps = 50
+    seeds = [1, 2, 3]
+    n_epochs = 100
 
     approach = Approach.WithProjectionSafeguard
     penalty = Penalty.DDPenalty
@@ -107,13 +109,15 @@ if __name__ == "__main__":
 
         save_path = f"safeRL/{scenario_constructor}/{approach}/{penalty}"
         horizon = getattr(deployment_runner, "horizon")
-        episode_length = 150#24 * 31  # one month
+        episode_length = 24 * 31  # 24 * 31  # one month
+        training_num = 2  # number of training envs
+        testing_num = 1  # number of testing envs
 
         # Create FSRL configurations
         ppol_config = FSRLPPOLagConfig(
             device="cpu",
             lr=8e-4,
-            hidden_sizes=[256, 256],
+            hidden_sizes=(256, 256),
             # Safety-specific
             cost_limit=0.0,
             use_lagrangian=True,
@@ -121,18 +125,22 @@ if __name__ == "__main__":
             vf_coef=0.5,
             gae_lambda=0.95,
             eps_clip=0.2,
-            # Training params
-            epoch=n_eps,
-            step_per_epoch=episode_length,
-            batch_size=min(256, episode_length),
-            buffer_size=episode_length,
         )
 
         meta_config = FSRLMetaConfig(
-            total_steps=episode_length * n_eps,
+            total_steps=episode_length * n_epochs,
             algorithm=PPOLagAgent,
             seed=seed,
             algorithm_config=ppol_config,
+            # Training params
+            epoch=n_epochs,
+            step_per_epoch=episode_length * training_num * 5,
+            episode_per_collect=training_num,
+            repeat_per_collect=8,
+            batch_size=min(512, episode_length),
+            buffer_size=episode_length * training_num,
+            training_num=training_num,
+            testing_num=testing_num,
         )
 
         # Run the experiment

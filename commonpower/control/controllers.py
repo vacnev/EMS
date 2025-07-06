@@ -802,7 +802,7 @@ class RLControllerFSRL(RLBaseController):
         self.policy = AgentClass(
             env=env, seed=config.seed, **config.algorithm_config.model_dump()
         ).policy  # Extract the policy from the agent
-        self.policy.load_state_dict(th.load(self.load_path + '.pth'))
+        self.policy.load_state_dict(th.load(self.load_path + '.pth', weights_only=False))
 
         # set policy to evaluation mode
         self.policy.eval()
@@ -829,7 +829,8 @@ class RLControllerFSRL(RLBaseController):
         # deterministic is default choice in FSRL policy, set in the constructor
         result = self.policy.forward(batch)
         action = result.act
-        action = self.policy.map_action(action, batch)
+        action = self.policy.map_action(action)
+        action = action.detach()
         return action
 
 

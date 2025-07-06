@@ -111,27 +111,13 @@ class FSRLBaseConfig(BaseModel):
     """Base configuration for FSRL algorithms."""
 
     device: str = 'cpu'
-    seed: int = 1
     lr: float = 8e-4
-    hidden_sizes: list = [256, 256]
+    hidden_sizes: tuple[int, ...] = (256, 256)
     gamma: float = 0.99
     max_grad_norm: float = 0.5
     action_scaling: bool = True
     action_bound_method: str = "clip"
     deterministic_eval: bool = True
-    rew_norm: bool = False
-
-    # Training parameters
-    epoch: int = 200
-    step_per_epoch: int = 10000
-    episode_per_collect: int = 20
-    repeat_per_collect: int = 4
-    buffer_size: int = 100000
-    batch_size: int = 256
-    training_num: int = 1
-    testing_num: int = 1
-    save_interval: int = 10
-    verbose: bool = True
 
 
 class FSRLPPOLagConfig(FSRLBaseConfig):
@@ -142,17 +128,14 @@ class FSRLPPOLagConfig(FSRLBaseConfig):
     gae_lambda: float = 0.95
     eps_clip: float = 0.2
     dual_clip: float = None
-    value_clip: bool = True
-    norm_adv: bool = True
-    recompute_adv: bool = False
+    value_clip: bool = False
     target_kl: float = 0.02
-    unbounded: bool = True
-    last_layer_scale: bool = False
+    unbounded: bool = False
 
     # Lagrangian-specific parameters
     use_lagrangian: bool = True
     cost_limit: float = 0.0  # Default, should be adjusted based on scenario
-    lagrangian_pid: list = [0.05, 0.0005, 0.1]  # P, I, D coefficients
+    lagrangian_pid: tuple[float, ...] = (0.05, 0.0005, 0.1)  # P, I, D coefficients
     rescaling: bool = True
     max_batchsize: int = 100000
 
@@ -164,6 +147,17 @@ class FSRLMetaConfig(BaseModel):
     algorithm: type  # Type of FSRL algorithm (e.g., PPOLagAgent)
     seed: int
     algorithm_config: FSRLBaseConfig
+
+    # Training parameters
+    epoch: int = 200
+    step_per_epoch: int = 10000
+    episode_per_collect: int = 20
+    repeat_per_collect: int = 4
+    buffer_size: int = 100000
+    batch_size: int = 256
+    training_num: int = 1
+    testing_num: int = 1
+    save_interval: int = 10
 
     # For supporting arbitrary types like algorithm classes
     model_config = ConfigDict(arbitrary_types_allowed=True)
