@@ -104,11 +104,10 @@ def run_deployment(
 
         cum_cost_df.iloc[i, 1] = num_interventions
 
-        # save history to pandas dataframe, choose appropriate folder
-        history_df = history.to_df()
-        history_df.to_csv(results_dir + "/history.csv", index=False)
-
-        cum_cost_df.to_csv(results_dir + "/seed_results.csv")
+    # save history to pandas dataframe, choose appropriate folder
+    history_df = history.to_df()
+    history_df.to_csv(results_dir + "/history.csv", index=False)
+    cum_cost_df.to_csv(results_dir + "/seed_results.csv")
 
 
 if __name__ == "__main__":
@@ -157,7 +156,7 @@ if __name__ == "__main__":
         # Create FSRL configuration
         ppol_config = FSRLPPOLagConfig(
             device="cpu",
-            hidden_sizes=[256, 256],
+            hidden_sizes=(256, 256),
             lr=8e-4,
             # Safety-specific parameters
             cost_limit=0.0,
@@ -183,7 +182,6 @@ if __name__ == "__main__":
         # Run deployment with meta config
         run_deployment(
             scenario=scenario,
-            train_seed=seed,
             horizon=horizon,
             approach=approach,
             fsrl_config=meta_config,
