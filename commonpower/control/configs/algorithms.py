@@ -143,7 +143,7 @@ class FSRLPPOLagConfig(FSRLBaseConfig):
 class FSRLMetaConfig(BaseModel):
     """Meta configuration for FSRL algorithms."""
 
-    total_steps: int
+    total_steps: int = 0
     algorithm: type  # Type of FSRL algorithm (e.g., PPOLagAgent)
     seed: int
     algorithm_config: FSRLBaseConfig

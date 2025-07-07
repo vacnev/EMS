@@ -16,6 +16,10 @@ class Approach(CEnum):
     WithReplacementSafeguard = auto()
     OptimalController = auto()
 
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.fsrl = False
+
 
 class Penalty(CEnum):
     NoPenalty = auto()
