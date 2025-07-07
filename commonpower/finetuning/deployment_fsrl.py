@@ -113,9 +113,15 @@ def run_deployment(
 if __name__ == "__main__":
     # Evaluation configuration
     approach = Approach.WithProjectionSafeguard
+    approach.fsrl = True
+    # approach = Approach.OptimalController
     penalty = Penalty.DDPenalty
-    scenario_constructor = Scenario.ConstantPricesScenario
-    save_path = f'safeRL/{scenario_constructor}/{approach}/{penalty}'
+    scenario_constructor = Scenario.AddedEVScenario
+
+    training_type = "safeRL"
+    train_config = "year"  # year, July, summer
+
+    save_path = f'{training_type}/{train_config}/{scenario_constructor}/{approach}/{penalty}'
 
     # Evaluation periods - one full year from 2016-01-02
     eval_periods = [
@@ -137,7 +143,7 @@ if __name__ == "__main__":
     if approach is Approach.OptimalController:
         seeds = [1]
     else:
-        seeds = [1, 2, 3, 4, 5]
+        seeds = [1]  # , 2, 3, 4, 5]
 
     # Run deployment for each seed
     for seed in seeds:

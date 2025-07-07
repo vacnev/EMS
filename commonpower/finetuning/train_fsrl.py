@@ -55,12 +55,10 @@ def run_experiment(
     model_dir = os.getcwd() + f'/models/{save_path}/{seed}'
     os.makedirs(model_dir, exist_ok=True)
 
-    # Set up wrappers - Same as before
     wrappers = WrapperStack()
     wrappers.add(SingleAgentWrapper)
     wrappers.add(NoShapingWrapper)
 
-    # Create and run trainer - Similar to train_baseline.py
     trainer = FSRLTrainer(
         sys=train_sys,
         alg_config=fsrl_config,
@@ -78,12 +76,14 @@ def run_experiment(
 
 
 if __name__ == "__main__":
-    seeds = [1, 2, 3]
-    n_epochs = 100
+    seeds = [1]
+    training_num = 1  # number of training envs
+    testing_num = 1  # number of testing envs
 
     approach = Approach.WithProjectionSafeguard
+    approach.fsrl = True
     penalty = Penalty.DDPenalty
-    scenario_constructor = Scenario.ConstantPricesScenario
+    scenario_constructor = Scenario.AddedEVScenario
 
     stage = Stage.Train
     forecast_length = 6
@@ -94,8 +94,40 @@ if __name__ == "__main__":
     )
 
     date_format = "%Y-%m-%d %H:%M:00"
-    start = datetime.strptime("2016-07-01 00:00:00", date_format)
-    end = datetime.strptime("2016-07-31 23:00:00", date_format)
+
+    training_type = "safeRL"
+
+    year = {
+        "name": "year",
+        "start": datetime.strptime("2016-01-02 00:00:00", date_format),
+        "end": datetime.strptime("2016-12-24 23:00:00", date_format),
+        "n_epochs": 100,
+        "episode_length": 24 * 7,  # week
+        "episode_per_collect": 8,  # 2 months
+        "collects_per_epoch": 6,  # year
+    }
+
+    july = {
+        "name": "July",
+        "start": datetime.strptime("2016-07-01 00:00:00", date_format),
+        "end": datetime.strptime("2016-07-31 23:00:00", date_format),
+        "n_epochs": 80,
+        "episode_length": 24 * 31,  # month
+        "episode_per_collect": 1,
+        "collects_per_epoch": 10,
+    }
+
+    summer = {
+        "name": "summer",
+        "start": datetime.strptime("2016-06-01 00:00:00", date_format),
+        "end": datetime.strptime("2016-08-31 23:00:00", date_format),
+        "n_epochs": 100,
+        "episode_length": 24 * 31,  # month
+        "episode_per_collect": 1,
+        "collects_per_epoch": 9,
+    }
+
+    train_config = year
 
     for seed in seeds:
         scenario, deployment_runner = create_scenario(
@@ -107,11 +139,8 @@ if __name__ == "__main__":
             forecaster=forecaster,
         )
 
-        save_path = f"safeRL/{scenario_constructor}/{approach}/{penalty}"
+        save_path = f"{training_type}/{train_config['name']}/{scenario_constructor}/{approach}/{penalty}"
         horizon = getattr(deployment_runner, "horizon")
-        episode_length = 24 * 31  # 24 * 31  # one month
-        training_num = 2  # number of training envs
-        testing_num = 1  # number of testing envs
 
         # Create FSRL configurations
         ppol_config = FSRLPPOLagConfig(
@@ -128,17 +157,19 @@ if __name__ == "__main__":
         )
 
         meta_config = FSRLMetaConfig(
-            total_steps=episode_length * n_epochs,
             algorithm=PPOLagAgent,
             seed=seed,
             algorithm_config=ppol_config,
             # Training params
-            epoch=n_epochs,
-            step_per_epoch=episode_length * training_num * 5,
-            episode_per_collect=training_num,
+            epoch=train_config['n_epochs'],
+            step_per_epoch=training_num
+            * train_config['episode_length']
+            * train_config['episode_per_collect']
+            * train_config['collects_per_epoch'],
+            episode_per_collect=training_num * train_config['episode_per_collect'],
             repeat_per_collect=8,
-            batch_size=min(512, episode_length),
-            buffer_size=episode_length * training_num,
+            batch_size=min(512, train_config['episode_length'] * train_config['episode_per_collect']),
+            buffer_size=training_num * train_config['episode_length'] * train_config['episode_per_collect'],
             training_num=training_num,
             testing_num=testing_num,
         )
@@ -148,9 +179,9 @@ if __name__ == "__main__":
             save_path=save_path,
             fsrl_config=meta_config,
             forecast_horizon=horizon,
-            episode_length=episode_length,
+            episode_length=train_config['episode_length'],
             train_sys=scenario,
             seed=seed,
-            fixed_start=start,
-            limited_date_range=[start, end],
+            fixed_start=train_config['start'],
+            limited_date_range=[train_config['start'], train_config['end']],
         )
