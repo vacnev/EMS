@@ -33,7 +33,7 @@ def run_experiment(
     # Uncomment to enable W&B logging --> have to change entity_name!
     logger = WandBLogger(
         log_dir=tb_log_dir,
-        entity_name="srl4ps",
+        entity_name="514059-masarykova-univerzita",
         project_name="commonpower_experiments",
         run_name=f"{save_path}_{seed}",
     )
@@ -59,11 +59,11 @@ def run_experiment(
 
 
 if __name__ == "__main__":
-    seeds = [1, 2, 3, 4, 5]
+    seeds = [1]
     n_eps = 1000
     approach = Approach.WithProjectionSafeguard
     penalty = Penalty.DDPenalty
-    scenario_constructor = Scenario.ConstantPricesScenario
+    scenario_constructor = Scenario.AddedEVScenario
 
     stage = Stage.Train
     forecast_length = 6
