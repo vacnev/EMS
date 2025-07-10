@@ -71,9 +71,12 @@ class WandBSafetyCallback(WandbCallback):
         mean_episode_penalty = safe_mean([ep_info["mean_penalty"] for ep_info in eps_history])
         mean_n_corrections = safe_mean([ep_info["n_corrections"] for ep_info in eps_history])
         mean_episode_rew_without_pen = safe_mean([ep_info["rew_without_penalty"] for ep_info in eps_history])
+        penalty_per_ep_mean = safe_mean([ep_info["total_penalty"] for ep_info in eps_history])
         self.logger.record("safety/ep_penalty_mean", mean_episode_penalty)
         self.logger.record("safety/ep_corrections_mean", mean_n_corrections)
         self.logger.record("rollout/ep_rew_without_pen_mean", mean_episode_rew_without_pen)
+        self.logger.record("train/cost", penalty_per_ep_mean)
+
 
 
 class MARLBaseCallback:

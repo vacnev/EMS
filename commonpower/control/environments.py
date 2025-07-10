@@ -145,6 +145,7 @@ class ControlEnv(gym.Env):
                         "rew_without_penalty": np.sum(
                             [t[1] for t in self.train_history[agent_id]["reward_without_penalty"]]
                         ),
+                        "total_penalty": np.sum([t[1] for t in self.train_history[agent_id]["safety_penalty"]]),
                         "n_corrections": np.sum([t[1] for t in self.train_history[agent_id]["action_corrected"]]),
                     }
                 )
