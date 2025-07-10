@@ -95,7 +95,9 @@ if __name__ == "__main__":
 
     date_format = "%Y-%m-%d %H:%M:00"
 
-    training_type = "safeRL"
+    training_type = "safeRLBIG"  # big (384, 384, 384, 384)
+    # training_type = "safeRLbig" # big (256, 256, 256, 256)
+    # training_type = "safeRL"
 
     year = {
         "name": "year",
@@ -111,7 +113,7 @@ if __name__ == "__main__":
         "name": "July",
         "start": datetime.strptime("2016-07-01 00:00:00", date_format),
         "end": datetime.strptime("2016-07-31 23:00:00", date_format),
-        "n_epochs": 80,
+        "n_epochs": 100,
         "episode_length": 24 * 31,  # month
         "episode_per_collect": 1,
         "collects_per_epoch": 10,
@@ -121,13 +123,15 @@ if __name__ == "__main__":
         "name": "summer",
         "start": datetime.strptime("2016-06-01 00:00:00", date_format),
         "end": datetime.strptime("2016-08-31 23:00:00", date_format),
-        "n_epochs": 100,
+        "n_epochs": 120,
         "episode_length": 24 * 31,  # month
         "episode_per_collect": 1,
         "collects_per_epoch": 9,
     }
 
-    train_config = year
+    # add an approach that samples one week/month per season
+
+    train_config = july
 
     for seed in seeds:
         scenario, deployment_runner = create_scenario(
@@ -146,7 +150,9 @@ if __name__ == "__main__":
         ppol_config = FSRLPPOLagConfig(
             device="cpu",
             lr=8e-4,
-            hidden_sizes=(256, 256),
+            # hidden_sizes=(256, 256),
+            # hidden_sizes=(256, 256, 256, 256),
+            hidden_sizes=(384, 384, 384, 384),
             # Safety-specific
             cost_limit=0.0,
             use_lagrangian=True,
