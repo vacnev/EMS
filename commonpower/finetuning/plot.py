@@ -2,10 +2,18 @@ import os
 import pandas as pd
 import matplotlib.pyplot as plt
 from datetime import datetime, timedelta
+from scenarios import *
 
 seeds = [1, 2, 3]
+algorithm = 'safeRL'
+approach = Approach.WithProjectionSafeguard
+penalty = Penalty.DDPenalty
+scenario_constructor = Scenario.AddedEVScenario
+training_type = "safeRLbig"
+train_config = 'July'
+
 for seed in seeds:
-    history_df = pd.read_csv(os.getcwd() + f'/results/ConstantPricesScenario/WithProjectionSafeguard/DDPenalty/{seed}/history.csv')
+    history_df = pd.read_csv(os.getcwd() + f'/results/{training_type}/{train_config['name']}/{scenario_constructor}/{approach}/{penalty}/{seed}/history.csv')
 
 
     date_time_format = '%d.%m.%Y'
@@ -31,7 +39,7 @@ for seed in seeds:
         plt.gca().set_xticks(datetime_index)
         plt.gca().set_xticklabels([dt.strftime('%H:%M') for dt in datetime_index])
         plt.xticks(rotation=90)
-        plt.title(f"Active power of household components on {test_day.strftime(date_time_format)}")
+        plt.title(f"Active power of household components on {test_day.strftime(date_time_format)} - {algorithm}")
         plt.legend()
         plt.savefig(os.getcwd() + f'/results/ConstantPricesScenario/WithProjectionSafeguard/DDPenalty/{seed}/{test_day.strftime(date_time_format)}.png')
         #plt.show()
