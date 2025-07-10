@@ -81,13 +81,16 @@ if __name__ == "__main__":
             forecaster=forecaster,
         )
 
-        save_path = f'{scenario_constructor}/{approach}/{penalty}'
+        save_path = f'yearSB/{scenario_constructor}/{approach}/{penalty}'
 
         # Optional: set start date for training (we work with data from 2016)
         # and limit the date range for training data to a specific time
         date_format = "%Y-%m-%d %H:%M:00"
-        start = datetime.strptime("2016-07-01 00:00:00", date_format)
-        end = datetime.strptime("2016-07-31 23:00:00", date_format)
+        # start = datetime.strptime("2016-07-01 00:00:00", date_format)
+        # end = datetime.strptime("2016-07-31 23:00:00", date_format)
+
+        start = datetime.strptime("2016-01-02 00:00:00", date_format)
+        end = datetime.strptime("2016-11-30 23:00:00", date_format)
 
         # extract relevant parameters
         horizon = getattr(deployment_runner, "horizon")
