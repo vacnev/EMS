@@ -46,8 +46,8 @@ def run_experiment(
         log_dir=tb_log_dir,
         # group="clemente-arceri-technical-university-of-munich",
         # project="fast-safe-rl",
-        # group="514059-masarykova-univerzita",
-        # project="commonpower_experiments",
+        group="514059-masarykova-univerzita",
+        project="commonpower_experiments",
         name=f"{save_path}_{seed}",
     )
 
@@ -95,18 +95,18 @@ if __name__ == "__main__":
 
     date_format = "%Y-%m-%d %H:%M:00"
 
-    # training_type = "safeRLBIG"  # big (384, 384, 384, 384)
+    # training_type = "safeRLBIG"  # big (512, 512, 512, 512)
     training_type = "safeRLbig"  # big (256, 256, 256, 256)
     # training_type = "safeRL"
 
     year = {
         "name": "year",
         "start": datetime.strptime("2016-01-02 00:00:00", date_format),
-        "end": datetime.strptime("2016-12-24 23:00:00", date_format),
+        "end": datetime.strptime("2016-11-30 23:00:00", date_format),
         "n_epochs": 100,
-        "episode_length": 24 * 7,  # week
-        "episode_per_collect": 8,  # 2 months
-        "collects_per_epoch": 6,  # year
+        "episode_length": 24 * 31,  # week
+        "episode_per_collect": 4,  # 2 months
+        "collects_per_epoch": 5,  # year
     }
 
     july = {
@@ -122,16 +122,18 @@ if __name__ == "__main__":
     summer = {
         "name": "summer",
         "start": datetime.strptime("2016-06-01 00:00:00", date_format),
-        "end": datetime.strptime("2016-08-31 23:00:00", date_format),
+        "end": datetime.strptime("2016-08-01 23:00:00", date_format),
         "n_epochs": 100,
-        "episode_length": 24 * 31,  # month
-        "episode_per_collect": 1,
-        "collects_per_epoch": 9,
+        "episode_length": 24 * 31,  # week
+        "episode_per_collect": 2,
+        "collects_per_epoch": 5,
     }
 
     # add an approach that samples one week/month per season
 
     train_config = july
+
+    training_num = train_config['episode_per_collect']
 
     for seed in seeds:
         scenario, deployment_runner = create_scenario(
@@ -149,10 +151,10 @@ if __name__ == "__main__":
         # Create FSRL configurations
         ppol_config = FSRLPPOLagConfig(
             device="cpu",
-            lr=8e-4,
+            lr=8e-4,  # 8e-4,
             # hidden_sizes=(256, 256),
             hidden_sizes=(256, 256, 256, 256),
-            # hidden_sizes=(384, 384, 384, 384),
+            # hidden_sizes=(512, 512, 512, 512),
             # Safety-specific
             cost_limit=0.0,
             use_lagrangian=True,
@@ -168,14 +170,13 @@ if __name__ == "__main__":
             algorithm_config=ppol_config,
             # Training params
             epoch=train_config['n_epochs'],
-            step_per_epoch=training_num
-            * train_config['episode_length']
+            step_per_epoch=train_config['episode_length']
             * train_config['episode_per_collect']
             * train_config['collects_per_epoch'],
-            episode_per_collect=training_num * train_config['episode_per_collect'],
+            episode_per_collect=train_config['episode_per_collect'],
             repeat_per_collect=8,
-            batch_size=min(512, train_config['episode_length'] * train_config['episode_per_collect']),
-            buffer_size=training_num * train_config['episode_length'] * train_config['episode_per_collect'],
+            batch_size=512,  # 2048
+            buffer_size=train_config['episode_length'] * train_config['episode_per_collect'],
             training_num=training_num,
             testing_num=testing_num,
         )
@@ -188,6 +189,6 @@ if __name__ == "__main__":
             episode_length=train_config['episode_length'],
             train_sys=scenario,
             seed=seed,
-            fixed_start=train_config['start'],
+            fixed_start=train_config['start'] if train_config["name"] == "July" else None,
             limited_date_range=[train_config['start'], train_config['end']],
         )
