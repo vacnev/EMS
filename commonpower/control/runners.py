@@ -21,7 +21,7 @@ from pyomo.opt.solver import OptSolver
 from stable_baselines3 import PPO, SAC
 from stable_baselines3.common.base_class import BasePolicy
 from stable_baselines3.common.utils import safe_mean
-from tianshou.env import DummyVectorEnv
+from tianshou.env import DummyVectorEnv, SubprocVectorEnv
 from tqdm import tqdm
 
 from commonpower.control.configs.algorithms import FSRLMetaConfig, MAPPOBaseConfig, SB3MetaConfig
@@ -539,12 +539,12 @@ class FSRLTrainer(BaseTrainer):
             )
 
         # Create vectorized training environment
-        training_num = 1  # Can be increased based on CPU cores
-        self.train_envs = DummyVectorEnv([make_env for _ in range(training_num)])
+        training_num = self.alg_config.training_num
+        self.train_envs = SubprocVectorEnv([make_env for _ in range(training_num)])
         self.train_envs.seed(self.seed)
 
         # Create vectorized test environment
-        testing_num = 1
+        testing_num = self.alg_config.testing_num
         self.test_envs = DummyVectorEnv(
             [make_env for _ in range(testing_num)]
         )  # pass this vectorised environments directly into the agent.learn function

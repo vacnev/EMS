@@ -1,6 +1,7 @@
 import os
 
 import pandas as pd
+import torch
 from scenarios import *
 from stable_baselines3 import PPO
 from utils import *
@@ -147,7 +148,7 @@ if __name__ == "__main__":
 
         # set up configuration for the PPO algorithm
         ppo_config = SB3PPOConfig(
-            device="cpu",
+            device="cuda" if torch.cuda.is_available() else "cpu",
             n_steps=96,
             batch_size=24,
             learning_rate=0.0008,
