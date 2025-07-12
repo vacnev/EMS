@@ -1,5 +1,6 @@
 import os
 from datetime import datetime, timedelta
+from scenarios import *
 
 import matplotlib.pyplot as plt
 import pandas as pd
@@ -33,7 +34,7 @@ for seed in seeds:
         plt.gca().set_xticks(datetime_index)
         plt.gca().set_xticklabels([dt.strftime('%H:%M') for dt in datetime_index])
         plt.xticks(rotation=90)
-        plt.title(f"Active power of household components on {test_day.strftime(date_time_format)}")
+        plt.title(f"Active power of household components on {test_day.strftime(date_time_format)} - {algorithm}")
         plt.legend()
         plt.savefig(path + f'/{test_day.strftime(date_time_format)}.png')
         # plt.show()
