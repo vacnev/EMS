@@ -118,8 +118,8 @@ if __name__ == "__main__":
     penalty = Penalty.DDPenalty
     scenario_constructor = Scenario.AddedEVScenario
 
-    training_type = "safeRLbig"  # BIG (512, 512, 512, 512)
-    train_config = "year"  # year, July, summer
+    training_type = "safeRL"
+    train_config = "July"  # year, July, summer
 
     save_path = f'{training_type}/{train_config}/{scenario_constructor}/{approach}/{penalty}'
 
@@ -143,7 +143,7 @@ if __name__ == "__main__":
     if approach is Approach.OptimalController:
         seeds = [1]
     else:
-        seeds = [1]  # , 2, 3, 4, 5]
+        seeds = [1, 2, 3, 4, 5]
 
     # Run deployment for each seed
     for seed in seeds:
@@ -162,10 +162,8 @@ if __name__ == "__main__":
         # Create FSRL configuration
         ppol_config = FSRLPPOLagConfig(
             device="cpu",
-            # hidden_sizes=(256, 256),
             hidden_sizes=(256, 256, 256, 256),
-            # hidden_sizes=(512, 512, 512, 512),
-            lr=8e-4,
+            lr=5e-4,
             # Safety-specific parameters
             cost_limit=0.0,
             use_lagrangian=True,
