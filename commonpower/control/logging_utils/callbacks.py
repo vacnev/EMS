@@ -78,7 +78,6 @@ class WandBSafetyCallback(WandbCallback):
         self.logger.record("train/cost", penalty_per_ep_mean)
 
 
-
 class MARLBaseCallback:
     # The RL runner
     # Type hint as string to avoid circular import
