@@ -108,8 +108,8 @@ if __name__ == "__main__":
         "end": datetime.strptime("2016-11-30 23:00:00", date_format),
         "n_epochs": 100,
         "episode_length": 24 * 31,  # month
-        "episode_per_collect": 4,  # 4 months
-        "collects_per_epoch": 5,  # year
+        "episode_per_collect": 4,
+        "collects_per_epoch": 5,
         "batch_size": 2048,
     }
 

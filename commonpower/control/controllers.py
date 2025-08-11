@@ -3,6 +3,7 @@ Collection of pre-defined controller types.
 """
 from __future__ import annotations
 
+import os
 import warnings
 from collections import OrderedDict
 from copy import copy, deepcopy
@@ -777,13 +778,13 @@ class RLControllerFSRL(RLBaseController):
             None
 
         """
-        # has to be implemented by subclasses
         self.policy = policy
-        th.save(policy.state_dict(), save_path + '.pth')
+        _, ext = os.path.splitext(save_path)
+        if ext == '':
+            save_path += '.pth'
+        th.save(policy.state_dict(), save_path)
 
-    def load(
-        self, env, config: dict, policy_kwargs: dict = None
-    ):  # right now not necessary, later when using a pre-tuned policy
+    def load(self, env, config: dict, policy_kwargs: dict = None):
         """
         Loading a pre-trained FSRL policy from a directory.
 
@@ -797,12 +798,18 @@ class RLControllerFSRL(RLBaseController):
             raise ValueError(
                 "No load path for pre-trained policy! Needs to be handed over in constructor (pretrained_policy_path)"
             )
+
+        # check for extension
+        _, ext = os.path.splitext(self.load_path)
+        if ext == '':
+            self.load_path += '.pth'
+
         # Create the agent with config parameters
         AgentClass = config.algorithm
         self.policy = AgentClass(
             env=env, seed=config.seed, **config.algorithm_config.model_dump()
         ).policy  # Extract the policy from the agent
-        self.policy.load_state_dict(th.load(self.load_path + '.pth', weights_only=False))
+        self.policy.load_state_dict(th.load(self.load_path, weights_only=False))
 
         # set policy to evaluation mode
         self.policy.eval()

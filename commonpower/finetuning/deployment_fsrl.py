@@ -33,7 +33,6 @@ def compute_average_results_over_seeds(results_dir, seeds):
         mean_std_df[key + "_mean"] = all_results[key].mean()
         mean_std_df[key + "_std"] = all_results[key].std()
 
-    # we are also interested in the mean (over seeds) of the sum of returns over the five eval episodes
     mean_std_df["total_cum_reward"] = all_results["cum_reward"].sum() / len(seeds)
 
     mean_std_df.to_csv(results_dir + "/approach_results.csv")

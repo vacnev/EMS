@@ -556,7 +556,7 @@ class FSRLTrainer(BaseTrainer):
                 env=make_env(),
                 logger=self.logger,
                 seed=self.alg_config.seed,
-                **self.alg_config.algorithm_config.model_dump(),  # unexpected parameters
+                **self.alg_config.algorithm_config.model_dump(),
             )
 
     def finish_run(self):
