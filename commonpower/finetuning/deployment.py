@@ -113,9 +113,7 @@ if __name__ == "__main__":
     approach = Approach.WithProjectionSafeguard  # Approach.OptimalController
     penalty = Penalty.DDPenalty  # Penalty.NoPenalty
     scenario_constructor = Scenario.AddedEVScenario
-    save_path = f'yearSB/{scenario_constructor}/{approach}/{penalty}'
-    # Set the evaluation time frame - one year starting on January 1st
-    # (quite time intensive, could also change to evaluating over multiple weeks during the year but less accurate)
+    save_path = f'{scenario_constructor}/{approach}/{penalty}'
     eval_periods = [
         "02.01.2016"
     ]  # since we only have data from 2016 and our forecaster uses a lookback horizon of 24 hours
@@ -131,7 +129,7 @@ if __name__ == "__main__":
     if approach is Approach.OptimalController:
         seeds = [1]
     else:
-        seeds = [1]  # , 2, 3, 4, 5]
+        seeds = [1, 2, 3, 4, 5]
 
     for seed in seeds:
         scenario, deployment_runner = create_scenario(

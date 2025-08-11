@@ -134,7 +134,7 @@ class FSRLPPOLagConfig(FSRLBaseConfig):
 
     # Lagrangian-specific parameters
     use_lagrangian: bool = True
-    cost_limit: float = 0.0  # Default, should be adjusted based on scenario
+    cost_limit: float = 0.0
     lagrangian_pid: tuple[float, ...] = (0.05, 0.0005, 0.1)  # P, I, D coefficients
     rescaling: bool = True
     max_batchsize: int = 100000
@@ -150,14 +150,12 @@ class FSRLMetaConfig(BaseModel):
 
     # Training parameters
     epoch: int = 200
-    step_per_epoch: int = 10000
     episode_per_collect: int = 20
     repeat_per_collect: int = 4
     buffer_size: int = 100000
     batch_size: int = 256
     training_num: int = 1
     testing_num: int = 1
-    save_interval: int = 10
 
     # For supporting arbitrary types like algorithm classes
     model_config = ConfigDict(arbitrary_types_allowed=True)

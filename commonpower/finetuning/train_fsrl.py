@@ -76,7 +76,7 @@ def run_experiment(
 
 
 if __name__ == "__main__":
-    seeds = [1]
+    seeds = [1, 2, 3, 4, 5]
     training_num = 1  # number of training envs
     testing_num = 1  # number of testing envs
 
@@ -95,18 +95,22 @@ if __name__ == "__main__":
 
     date_format = "%Y-%m-%d %H:%M:00"
 
-    # training_type = "safeRLBIG"  # big (512, 512, 512, 512)
-    training_type = "safeRLbig"  # big (256, 256, 256, 256)
-    # training_type = "safeRL"
+    training_type = "safeRL"
+
+    # training configurations
+    # FSRL follows the Tiansheu environment interface
+    # we rollout `episode_per_collect` episodes per collect
+    # and perform updates on those transitions
 
     year = {
         "name": "year",
         "start": datetime.strptime("2016-01-02 00:00:00", date_format),
         "end": datetime.strptime("2016-11-30 23:00:00", date_format),
         "n_epochs": 100,
-        "episode_length": 24 * 31,  # week
-        "episode_per_collect": 4,  # 2 months
-        "collects_per_epoch": 5,  # year
+        "episode_length": 24 * 31,  # month
+        "episode_per_collect": 4,
+        "collects_per_epoch": 5,
+        "batch_size": 2048,
     }
 
     july = {
@@ -117,6 +121,7 @@ if __name__ == "__main__":
         "episode_length": 24 * 31,  # month
         "episode_per_collect": 1,
         "collects_per_epoch": 10,
+        "batch_size": 24 * 31,
     }
 
     summer = {
@@ -124,12 +129,11 @@ if __name__ == "__main__":
         "start": datetime.strptime("2016-06-01 00:00:00", date_format),
         "end": datetime.strptime("2016-08-01 23:00:00", date_format),
         "n_epochs": 100,
-        "episode_length": 24 * 31,  # week
+        "episode_length": 24 * 31,  # month
         "episode_per_collect": 2,
         "collects_per_epoch": 5,
+        "batch_size": 24 * 31,
     }
-
-    # add an approach that samples one week/month per season
 
     train_config = july
 
@@ -151,10 +155,8 @@ if __name__ == "__main__":
         # Create FSRL configurations
         ppol_config = FSRLPPOLagConfig(
             device="cpu",
-            lr=8e-4,  # 8e-4,
-            # hidden_sizes=(256, 256),
+            lr=5e-4,
             hidden_sizes=(256, 256, 256, 256),
-            # hidden_sizes=(512, 512, 512, 512),
             # Safety-specific
             cost_limit=0.0,
             use_lagrangian=True,
@@ -175,7 +177,7 @@ if __name__ == "__main__":
             * train_config['collects_per_epoch'],
             episode_per_collect=train_config['episode_per_collect'],
             repeat_per_collect=8,
-            batch_size=512,  # 2048
+            batch_size=train_config['batch_size'],
             buffer_size=train_config['episode_length'] * train_config['episode_per_collect'],
             training_num=training_num,
             testing_num=testing_num,

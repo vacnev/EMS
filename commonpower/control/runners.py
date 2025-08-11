@@ -487,7 +487,7 @@ class FSRLTrainer(BaseTrainer):
         else:
             self.logger = logger
 
-    def _run(self, n_steps: int = 24):
+    def _run(self):
         """
         Runs the FSRL training algorithm for a given number of time steps and saves the trained policy.
 
@@ -553,10 +553,10 @@ class FSRLTrainer(BaseTrainer):
         if not self.agent:
             AgentClass = self.alg_config.algorithm
             self.agent = AgentClass(
-                env=make_env(),  # self.train_envs,  # Use vectorized env,
+                env=make_env(),
                 logger=self.logger,
                 seed=self.alg_config.seed,
-                **self.alg_config.algorithm_config.model_dump(),  # unexpected parameters
+                **self.alg_config.algorithm_config.model_dump(),
             )
 
     def finish_run(self):
