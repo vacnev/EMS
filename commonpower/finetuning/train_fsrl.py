@@ -158,7 +158,7 @@ if __name__ == "__main__":
             lr=5e-4,
             hidden_sizes=(256, 256, 256, 256),
             # Safety-specific
-            cost_limit=0.0,
+            cost_limit=0.0,  # penalty threshold
             use_lagrangian=True,
             # PPO params
             vf_coef=0.5,
