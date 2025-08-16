@@ -150,12 +150,14 @@ class FSRLMetaConfig(BaseModel):
 
     # Training parameters
     epoch: int = 200
+    step_per_epoch: int = 1000
     episode_per_collect: int = 20
     repeat_per_collect: int = 4
     buffer_size: int = 100000
     batch_size: int = 256
     training_num: int = 1
     testing_num: int = 1
+    save_interval: int = 10
 
     # For supporting arbitrary types like algorithm classes
     model_config = ConfigDict(arbitrary_types_allowed=True)

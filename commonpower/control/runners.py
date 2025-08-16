@@ -487,7 +487,7 @@ class FSRLTrainer(BaseTrainer):
         else:
             self.logger = logger
 
-    def _run(self):
+    def _run(self, n_steps: int = 24):
         """
         Runs the FSRL training algorithm for a given number of time steps and saves the trained policy.
 
