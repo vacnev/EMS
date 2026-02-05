@@ -11,4 +11,4 @@ For installation, please follow the [CommonPower](https://github.com/TUMcps/comm
 
 ### Results
 
-This work was done during my stay at Technical University of Munich. We managed to employ safe RL techniques to train a controller that is robust to forecast noise and achieves significantly higher cost savings compared to precice Model Predictive Control baseline while respecting network and user defined constraints. You can check our results as we presented them in our [Poster](poster.pdf).
+This work was done during my stay at Technical University of Munich. We managed to employ safe RL techniques to train a controller that is robust to forecast noise and achieves significantly higher cost savings compared to a precise Model Predictive Control baseline while respecting the network and user defined constraints. You can check our results as we presented them in our [Poster](poster.pdf).
